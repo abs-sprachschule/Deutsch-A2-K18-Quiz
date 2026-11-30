@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF A2 – Kapitel 18: Endlich Semesterferien!</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu A2 • Kapitel 18</div>
+            <h1>Endlich Semesterferien!</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Was ist die „vorlesungsfreie Zeit“?", audioText: "Linus: Endlich vorlesungsfreie Zeit! Jetzt haben wir Semesterferien.", transcript: "Linus: Endlich vorlesungsfreie Zeit! Jetzt haben wir Semesterferien.", options: ["Die Zeit vor der Vorlesung", "Die Semesterferien", "Die Prüfungszeit", "Die Zeit nach der Vorlesung"], correctIndex: 1, explanation: "„Vorlesungsfreie Zeit“ bedeutet Semesterferien." },
+      { id: 2, category: "Hörverstehen", prompt: "Was plant Linus in den Semesterferien?", audioText: "Linus: Ich möchte verreisen. Ich habe schon einen Flug nach Spanien gebucht.", transcript: "Linus: Ich möchte verreisen. Ich habe schon einen Flug nach Spanien gebucht.", options: ["Er möchte zu Hause bleiben.", "Er möchte verreisen (nach Spanien).", "Er möchte arbeiten.", "Er möchte lernen."], correctIndex: 1, explanation: "Linus sagt: „Ich möchte verreisen. Ich habe schon einen Flug nach Spanien gebucht.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Was möchte Niclas im Urlaub machen?", audioText: "Niclas: Ich möchte in den Urlaub fahren und viel Sport machen. Ich brauche Action!", transcript: "Niclas: Ich möchte in den Urlaub fahren und viel Sport machen. Ich brauche Action!", options: ["Er möchte nur faulenzen.", "Er möchte viel Sport machen und Action.", "Er möchte Städte besichtigen.", "Er möchte am Strand liegen."], correctIndex: 1, explanation: "Niclas sagt: „Ich möchte ... viel Sport machen. Ich brauche Action!“" },
+      { id: 4, category: "Hörverstehen", prompt: "Welchen Traum hat Niclas?", audioText: "Niclas: Mein größter Traum ist ein Tandemflug mit dem Paragleiter.", transcript: "Niclas: Mein größter Traum ist ein Tandemflug mit dem Paragleiter.", options: ["Einen Fallschirmsprung", "Einen Tandemflug mit dem Paragleiter", "Eine Weltreise", "Eine Kreuzfahrt"], correctIndex: 1, explanation: "Niclas sagt: „Mein größter Traum ist ein Tandemflug mit dem Paragleiter.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Wo möchte Niclas Urlaub machen?", audioText: "Niclas: Ich möchte in die Alpen, nach Berchtesgaden.", transcript: "Niclas: Ich möchte in die Alpen, nach Berchtesgaden.", options: ["An die Ostsee", "In die Alpen (Berchtesgaden)", "Nach Berlin", "An den Bodensee"], correctIndex: 1, explanation: "Niclas sagt: „Ich möchte in die Alpen, nach Berchtesgaden.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Mit wem fährt Niclas schließlich in den Urlaub?", audioText: "Niclas: Ich fahre mit Pia. Wir haben uns über das Reiseforum kennengelernt.", transcript: "Niclas: Ich fahre mit Pia. Wir haben uns über das Reiseforum kennengelernt.", options: ["Allein", "Mit Linus", "Mit Pia", "Mit seinen Eltern"], correctIndex: 2, explanation: "Niclas sagt: „Ich fahre mit Pia.“" },
+      { id: 7, category: "Hörverstehen", prompt: "Warum kann Niclas nur Anfang August in die Berge fahren?", audioText: "Niclas: Ich kann nur Anfang August, denn danach habe ich einen Ferienjob.", transcript: "Niclas: Ich kann nur Anfang August, denn danach habe ich einen Ferienjob.", options: ["Weil er keine Lust hat", "Weil er danach einen Ferienjob hat", "Weil er krank ist", "Weil er lernen muss"], correctIndex: 1, explanation: "Niclas sagt: „... danach habe ich einen Ferienjob.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Was macht Pia im August?", audioText: "Pia: Im August habe ich leider keine Zeit. Da arbeite ich.", transcript: "Pia: Im August habe ich leider keine Zeit. Da arbeite ich.", options: ["Sie macht Urlaub.", "Sie arbeitet.", "Sie lernt.", "Sie ist krank."], correctIndex: 1, explanation: "Pia sagt: „Da arbeite ich.“" },
+      { id: 9, category: "Hörverstehen", prompt: "Warum ist September besser für die Berge?", audioText: "Pia: Im September ist in den Bergen weniger los. Das ist besser.", transcript: "Pia: Im September ist in den Bergen weniger los. Das ist besser.", options: ["Weil es wärmer ist", "Weil weniger los ist", "Weil es billiger ist", "Weil es schneit"], correctIndex: 1, explanation: "Pia sagt: „Im September ist in den Bergen weniger los.“" },
+      { id: 10, category: "Hörverstehen", prompt: "War Pia schon einmal wandern?", audioText: "Niclas: Warst du schon mal wandern? Pia: Nein, noch nie. Aber ich möchte es ausprobieren.", transcript: "Niclas: Warst du schon mal wandern? Pia: Nein, noch nie. Aber ich möchte es ausprobieren.", options: ["Ja, oft", "Nein, noch nie", "Nur einmal", "Sie weiß es nicht mehr"], correctIndex: 1, explanation: "Pia antwortet: „Nein, noch nie.“" },
+      { id: 11, category: "Hörverstehen", prompt: "Denkt Niclas, dass er fit genug zum Wandern ist?", audioText: "Niclas: Ich glaube, ich bin nicht fit genug. Ich muss vorher noch trainieren.", transcript: "Niclas: Ich glaube, ich bin nicht fit genug. Ich muss vorher noch trainieren.", options: ["Ja, er ist sehr fit.", "Nein, er denkt, er ist nicht fit genug.", "Er hat keine Meinung dazu.", "Er ist Profisportler."], correctIndex: 1, explanation: "Niclas sagt: „Ich glaube, ich bin nicht fit genug.“" },
+      { id: 12, category: "Hörverstehen", prompt: "Welche Unterkunft wählen Pia und Niclas?", audioText: "Pia: Das Wellnesshotel ist zu teuer. Der Landgasthof auch. Die Jugendherberge ist okay, aber der Campingplatz ist am günstigsten. Niclas: Ja, lass uns campen!", transcript: "Pia: Das Wellnesshotel ist zu teuer. Der Landgasthof auch. Die Jugendherberge ist okay, aber der Campingplatz ist am günstigsten. Niclas: Ja, lass uns campen!", options: ["Wellnesshotel", "Landgasthof", "Jugendherberge", "Campingplatz"], correctIndex: 3, explanation: "Sie entscheiden sich für den Campingplatz, weil er am günstigsten ist." },
+      { id: 13, category: "Hörverstehen", prompt: "Warum wählen sie nicht das Wellnesshotel?", audioText: "Pia: Das Wellnesshotel ist zu teuer.", transcript: "Pia: Das Wellnesshotel ist zu teuer.", options: ["Es ist zu weit weg.", "Es ist zu teuer.", "Es ist geschlossen.", "Es ist zu klein."], correctIndex: 1, explanation: "Pia sagt: „Das Wellnesshotel ist zu teuer.“" },
+      { id: 14, category: "Hörverstehen", prompt: "Warum wählen sie nicht den Landgasthof?", audioText: "Pia: Der Landgasthof ist auch zu teuer.", transcript: "Pia: Das Wellnesshotel ist zu teuer. Der Landgasthof auch.", options: ["Er ist zu teuer.", "Er ist zu weit weg.", "Er hat keine Zimmer.", "Er ist geschlossen."], correctIndex: 0, explanation: "Pia sagt: „Der Landgasthof auch [zu teuer].“" },
+      { id: 15, category: "Hörverstehen", prompt: "Was ist der Vorteil des Campingplatzes?", audioText: "Pia: Der Campingplatz ist am günstigsten und die Wanderrouten führen direkt vom Campingplatz aus in die Berge.", transcript: "Pia: Der Campingplatz ist am günstigsten und die Wanderrouten führen direkt vom Campingplatz aus in die Berge.", options: ["Er ist am teuersten.", "Er ist am günstigsten und hat direkte Wanderrouten.", "Er hat einen Pool.", "Er ist in der Stadt."], correctIndex: 1, explanation: "Pia nennt den Preis und die direkte Lage zu den Wanderrouten als Vorteile." },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Ostsee: Was ist der Vorteil laut Text?", options: ["Es gibt viele Berge.", "Es ist ideal für Bade- und Strandurlaub sowie Wassersport.", "Es ist die Hauptstadt.", "Es gibt tropische Pflanzen."], correctIndex: 1, explanation: "Im Text steht: „Kein Ziel in Deutschland ist für einen Bade- und Strandurlaub beliebter als die Ostsee... perfekte Voraussetzungen für Wassersport...“" },
+      { id: 17, category: "Leseverstehen", prompt: "Berchtesgaden: Was ist der Watzmann?", options: ["Ein See", "Ein Berg", "Eine Stadt", "Ein Museum"], correctIndex: 1, explanation: "Im Text steht: „... der faszinierende Berg Watzmann.“" },
+      { id: 18, category: "Leseverstehen", prompt: "Bodensee: Wie wird der Bodensee auch genannt?", options: ["Schwäbisches Meer", "Blaues Auge", "Nordsee", "Alpensee"], correctIndex: 0, explanation: "Im Text steht: „Der Bodensee wird ja nicht umsonst das „Schwäbische Meer“ genannt.“" },
+      { id: 19, category: "Leseverstehen", prompt: "Berlin: Was ist der Fernsehturm?", options: ["Ein Museum", "Ein Wahrzeichen am Alexanderplatz", "Ein Bahnhof", "Ein Park"], correctIndex: 1, explanation: "Im Text steht: „... der Fernsehturm am Alexanderplatz...“" },
+      { id: 20, category: "Leseverstehen", prompt: "Reiseforum: Wer sucht einen Reisepartner für eine Radtour?", options: ["Thomas", "PatriciaK", "pia23", "Verena"], correctIndex: 0, explanation: "Thomas schreibt: „... für meine Tour von Koblenz den Rhein entlang bis Rotterdam...“" },
+      { id: 21, category: "Leseverstehen", prompt: "Reiseforum: Was sucht PatriciaK?", options: ["Einen Wanderpartner", "Einen Reisepartner für eine exotische Fernreise", "Einen Campingpartner", "Einen Städtereisepartner"], correctIndex: 1, explanation: "PatriciaK schreibt: „Ich möchte die große weite Welt entdecken und fremde Länder besuchen...“" },
+      { id: 22, category: "Leseverstehen", prompt: "Reiseforum: Was sucht pia23?", options: ["Einen Wellnessurlaub", "Einen Aktivurlaub in den Alpen", "Eine Städtereise", "Eine Fernreise"], correctIndex: 1, explanation: "pia23 schreibt: „... einen Urlaub mit sportlichen Aktivitäten in den Alpen...“" },
+      { id: 23, category: "Leseverstehen", prompt: "Campingplatz: Was ist ein Vorteil laut Anzeige?", options: ["Es gibt einen Pool.", "Wanderrouten führen direkt vom Platz aus in die Berge.", "Es gibt ein Restaurant.", "Es ist ein Hotel."], correctIndex: 1, explanation: "In der Anzeige steht: „Wanderrouten führen direkt vom Campingplatz aus in die Berge.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Wellnesshotel: Was ist ein Vorteil laut Anzeige?", options: ["Es ist sehr günstig.", "Es hat ein großartiges Wellness-Programm.", "Es ist ein Campingplatz.", "Es hat keine Zimmer."], correctIndex: 1, explanation: "In der Anzeige steht: „großartiges Wellness-Programm“." },
+      { id: 25, category: "Leseverstehen", prompt: "Jugendherberge: Was gibt es dort?", options: ["Nur Einzelzimmer", "Mehrbettzimmer und Zweibettzimmer", "Nur Camping", "Nur Suiten"], correctIndex: 1, explanation: "In der Anzeige steht: „7 moderne Zweibettzimmer... und viele Mehrbettzimmer“." },
+      { id: 26, category: "Leseverstehen", prompt: "Landgasthof: Was ist ein Vorteil laut Anzeige?", options: ["Es ist sehr modern.", "Es hat eine familiäre Atmosphäre.", "Es ist ein Campingplatz.", "Es hat einen Pool."], correctIndex: 1, explanation: "In der Anzeige steht: „familiäre Atmosphäre zum Wohlfühlen!“" },
+      { id: 27, category: "Leseverstehen", prompt: "Blog: Wo haben Pia und Niclas übernachtet?", options: ["Im Hotel", "Im Zelt", "In der Jugendherberge", "Im Landgasthof"], correctIndex: 1, explanation: "Im Blog steht: „Wir haben im Zelt übernachtet...“" },
+      { id: 28, category: "Leseverstehen", prompt: "Blog: Was war das Problem am Anfang?", options: ["Das Wetter war schlecht.", "Der Zeltaufbau war schwierig.", "Sie hatten kein Geld.", "Sie hatten kein Essen."], correctIndex: 1, explanation: "Im Blog steht: „Ein Zelt richtig aufbauen ist nicht so einfach :-)!“" },
+      { id: 29, category: "Leseverstehen", prompt: "Blog: Was haben sie bei schlechtem Wetter gemacht?", options: ["Sie sind zu Hause geblieben.", "Sie haben einen Stadtbummel gemacht und das Salzbergwerk besichtigt.", "Sie haben geschlafen.", "Sie sind gewandert."], correctIndex: 1, explanation: "Im Blog steht: „Deshalb haben wir in Berchtesgaden einen Stadtbummel gemacht und das Salzbergwerk besichtigt.“" },
+      { id: 30, category: "Leseverstehen", prompt: "Blog: Was war der Höhepunkt des Urlaubs?", options: ["Das Wandern", "Der Tandemflug mit dem Paragleiter", "Der Stadtbummel", "Das Zeltaufbauen"], correctIndex: 1, explanation: "Im Blog steht: „Den absoluten Urlaubshöhepunkt... Tandemflug mit einem Paragleiter gebucht.“" },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 31, category: "Grammatik", prompt: "Vergleich mit Komparativ: „Er ist größer ___ ich.“", options: ["wie", "als", "so", "denn"], correctIndex: 1, explanation: "Komparativ + „als“: größer als ich." },
+      { id: 32, category: "Grammatik", prompt: "Vergleich mit „genauso“: „Sie ist genauso alt ___ ich.“", options: ["als", "wie", "so", "denn"], correctIndex: 1, explanation: "„genauso ... wie“: genauso alt wie ich." },
+      { id: 33, category: "Grammatik", prompt: "Vergleich mit „nicht so“: „Er ist nicht so schnell ___ du.“", options: ["als", "wie", "so", "denn"], correctIndex: 1, explanation: "„nicht so ... wie“: nicht so schnell wie du." },
+      { id: 34, category: "Grammatik", prompt: "Komparativ von „viel“:", options: ["vieler", "mehr", "am meisten", "viel"], correctIndex: 1, explanation: "Der Komparativ von „viel“ ist „mehr“." },
+      { id: 35, category: "Grammatik", prompt: "Komparativ von „gern“:", options: ["gerner", "lieber", "am liebsten", "gern"], correctIndex: 1, explanation: "Der Komparativ von „gern“ ist „lieber“." },
+      { id: 36, category: "Grammatik", prompt: "Superlativ von „gern“:", options: ["lieber", "am liebsten", "gernst", "am gernsten"], correctIndex: 1, explanation: "Der Superlativ von „gern“ ist „am liebsten“." },
+      { id: 37, category: "Grammatik", prompt: "Temporaler Konnektor: „___ breiten Sie das Zelt aus.“ (erster Schritt)", options: ["Zuerst", "Dann", "Danach", "Schließlich"], correctIndex: 0, explanation: "Der erste Schritt wird mit „zuerst“ eingeleitet." },
+      { id: 38, category: "Grammatik", prompt: "Temporaler Konnektor: „___ stecken Sie die Stangen zusammen.“ (zweiter Schritt)", options: ["Zuerst", "Dann", "Danach", "Schließlich"], correctIndex: 1, explanation: "Der zweite Schritt wird mit „dann“ eingeleitet." },
+      { id: 39, category: "Grammatik", prompt: "Temporaler Konnektor: „___ richten Sie das Zelt auf.“ (dritter Schritt)", options: ["Zuerst", "Dann", "Danach", "Schließlich"], correctIndex: 2, explanation: "Der dritte Schritt wird mit „danach“ eingeleitet." },
+      { id: 40, category: "Grammatik", prompt: "Temporaler Konnektor: „___ können Sie die Leinen befestigen.“ (letzter Schritt)", options: ["Zuerst", "Dann", "Danach", "Schließlich"], correctIndex: 3, explanation: "Der letzte Schritt wird mit „schließlich“ eingeleitet." },
+      { id: 41, category: "Grammatik", prompt: "Vergleich mit „so“: „Er ist ___ groß wie sein Vater.“", options: ["so", "als", "wie", "genauso"], correctIndex: 0, explanation: "„so ... wie“: so groß wie sein Vater." },
+      { id: 42, category: "Grammatik", prompt: "Komparativ von „gut“:", options: ["guter", "besser", "am besten", "gut"], correctIndex: 1, explanation: "Der Komparativ von „gut“ ist „besser“." },
+      { id: 43, category: "Grammatik", prompt: "Komparativ von „hoch“:", options: ["hocher", "höher", "am höchsten", "hoch"], correctIndex: 1, explanation: "Der Komparativ von „hoch“ ist „höher“ (mit Umlaut)." },
+      { id: 44, category: "Grammatik", prompt: "Komparativ von „teuer“:", options: ["teuerer", "teurer", "am teuersten", "teuer"], correctIndex: 1, explanation: "Der Komparativ von „teuer“ ist „teurer“ (das „e“ fällt weg)." },
+      { id: 45, category: "Grammatik", prompt: "Superlativ von „viel“:", options: ["mehr", "am meisten", "vielst", "am vielsten"], correctIndex: 1, explanation: "Der Superlativ von „viel“ ist „am meisten“." },
+      { id: 46, category: "Grammatik", prompt: "Superlativ von „gut“:", options: ["besser", "am besten", "gutst", "am gutsten"], correctIndex: 1, explanation: "Der Superlativ von „gut“ ist „am besten“." },
+      { id: 47, category: "Grammatik", prompt: "„als“ oder „wie“? „Ich habe mehr Zeit ___ du.“", options: ["als", "wie", "so", "denn"], correctIndex: 0, explanation: "Komparativ (mehr) + „als“." },
+      { id: 48, category: "Grammatik", prompt: "„als“ oder „wie“? „Sie ist genauso klug ___ er.“", options: ["als", "wie", "so", "denn"], correctIndex: 1, explanation: "„genauso“ + „wie“." },
+      { id: 49, category: "Grammatik", prompt: "„als“ oder „wie“? „Er läuft schneller ___ ich.“", options: ["als", "wie", "so", "denn"], correctIndex: 0, explanation: "Komparativ (schneller) + „als“." },
+      { id: 50, category: "Grammatik", prompt: "Welcher Satz ist korrekt?", options: ["Berlin ist genauso interessant wie München.", "Berlin ist genauso interessant als München.", "Berlin ist interessanter wie München.", "Berlin ist so interessant als München."], correctIndex: 0, explanation: "„genauso ... wie“ ist korrekt." },
+
+      // --- WORTSCHATZ (10 Fragen) ---
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Strandkorb“?", options: ["Ein Korb für den Strand", "Ein typischer deutscher Sitzkorb am Strand", "Ein Handtuch", "Ein Sonnenschirm"], correctIndex: 1, explanation: "Ein Strandkorb ist ein charakteristischer Sitz- und Liegekorb, typisch für die deutsche Nord- und Ostseeküste." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist ein „Paragleiter“?", options: ["Ein Gleitfluggerät mit einem Segel", "Ein Fahrrad", "Ein Boot", "Ein Auto"], correctIndex: 0, explanation: "Ein Paragleiter (Gleitschirm) ist ein Fluggerät zum Gleitfliegen." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist ein „Tandemflug“?", options: ["Ein Flug allein", "Ein Flug zu zweit", "Ein Flug im Winter", "Ein Flug mit dem Zug"], correctIndex: 1, explanation: "Tandem bedeutet „zu zweit“. Beim Tandemflug fliegt man mit einem Piloten zusammen." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist ein „Wohnmobil“?", options: ["Ein Auto zum Wohnen (mit Betten und Küche)", "Ein Zug", "Ein Fahrrad", "Ein Motorrad"], correctIndex: 0, explanation: "Ein Wohnmobil ist ein Fahrzeug, das als fahrbare Unterkunft dient." },
+      { id: 55, category: "Wortschatz", prompt: "Was ist ein „Reiseblog“?", options: ["Ein Tagebuch im Internet über Reisen", "Ein Buch über Reisen", "Ein Reisebüro", "Ein Katalog"], correctIndex: 0, explanation: "Ein Reiseblog ist eine Webseite, auf der man Reiseerlebnisse teilt." },
+      { id: 56, category: "Wortschatz", prompt: "Was ist ein „Salzbergwerk“?", options: ["Ein Berg aus Salz", "Ein Ort, an dem Salz abgebaut wird", "Ein Salzstreuer", "Ein See"], correctIndex: 1, explanation: "Ein Salzbergwerk ist ein Bergwerk zur Gewinnung von Salz." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist „Wellness“?", options: ["Gesundheit und Entspannung", "Sport und Wettkampf", "Arbeit und Stress", "Reisen und Abenteuer"], correctIndex: 0, explanation: "Wellness umfasst Maßnahmen für körperliches und geistiges Wohlbefinden." },
+      { id: 58, category: "Wortschatz", prompt: "Was ist ein „Ferienjob“?", options: ["Ein Job während der Ferien", "Ein Job für immer", "Ein Job am Wochenende", "Ein Job im Büro"], correctIndex: 0, explanation: "Ein Ferienjob ist eine kurzfristige Beschäftigung in den Ferien." },
+      { id: 59, category: "Wortschatz", prompt: "Was ist „Sightseeing“?", options: ["Das Besichtigen von Sehenswürdigkeiten", "Das Essen in Restaurants", "Das Schlafen im Hotel", "Das Schwimmen im Meer"], correctIndex: 0, explanation: "Sightseeing bedeutet, Sehenswürdigkeiten zu besuchen." },
+      { id: 60, category: "Wortschatz", prompt: "Was ist „Camping“?", options: ["Das Übernachten im Zelt oder Wohnwagen", "Das Übernachten im Hotel", "Das Reisen mit dem Flugzeug", "Das Essen im Restaurant"], correctIndex: 0, explanation: "Camping ist das Übernachten in der Natur, oft im Zelt." },
+
+      // --- LÜCKENTEXT (5 Fragen) ---
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Ich fahre lieber ___ die Berge.“", options: ["in", "nach", "an", "auf"], correctIndex: 0, explanation: "„in die Berge“ (Richtung, Akkusativ)." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie den Artikel: „Der Watzmann ist ___ höchste Berg hier.“", options: ["der", "die", "das", "den"], correctIndex: 0, explanation: "Superlativ Maskulinum: der höchste Berg." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Wir haben ___ Zelt übernachtet.“", options: ["im", "in", "am", "auf"], correctIndex: 0, explanation: "„im Zelt“ (in + dem, Dativ)." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie die Präposition: „Ich würde gern ___ Deutschland reisen.“", options: ["durch", "in", "nach", "über"], correctIndex: 0, explanation: "„durch Deutschland reisen“ (Akkusativ)." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie: „Er ist größer ___ ich.“", options: ["als", "wie", "so", "denn"], correctIndex: 0, explanation: "Komparativ + „als“." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
